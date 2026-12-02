@@ -1,0 +1,67 @@
+# Profiles
+
+| Method                                                  | result                                                                                       |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| `list({ q, folder_id, tag, proxy_id, trash })`          | Profile[]                                                                                    |
+| `get(id)` / `find(exactName)`                           | Profile                                                                                      |
+| `create(draft = {})` / `update(profileOrId, changes)`   | Profile                                                                                      |
+| `delete(id)` / `restore(id)` / `clone(id)`              | trash / restore / copy                                                                       |
+| `folders()` / `createFolder(name)` / `deleteFolder(id)` | folder operations                                                                            |
+| `launch(id)`                                            | Launch: profile_id, core, pid, executable, user_data_dir, session_id, proxy_server, warnings |
+| `devtools(launch, waitOptions)`                         | DevTools: port, browser_path, httpUrl, wsUrl                                                 |
+| `attach(id)`                                            | RunningBrowser on this machine: profile_id, pid, user_data_dir, devtools, proxy_server       |
+| `proxy(id)`                                             | ProfileProxy or null                                                                         |
+| `stop(launchOrRunningBrowser, waitOptions)`             | stopped Profile                                                                              |
+| `running(id, async devtools => result, waitOptions)`    | callback result; always attempts stop                                                        |
+
+```ts
+const profile = await wily.profiles.create({
+  name: 'shop',
+  os: 'windows11',
+  webrtc: 'proxy',
+  tags: ['shop'],
+  start_url: 'https://wily.bot/',
+  launch_args: ['--start-maximized'],
+});
+const current = await wily.profiles.get(profile.id);
+await wily.profiles.update(current, { notes: 'ready' }); // If-Match: current.etag
+```
+
+Updating with a Profile carries its ETag and raises ConflictError on concurrent changes;
+passing an id is unconditional. Unset fields are omitted, null clears a field.
+Response fields use the app's `snake_case`; JS methods use `camelCase`.
+Timestamps remain ISO strings (no implicit Date conversion). `running`/`trashed` are booleans.
+
+DTOs validate UUIDs, names, tags, OS (macos/windows11/windows10/linux), WebRTC
+(proxy/off/real), locale syntax, timezone syntax, HTTP(S) start_url, up to 500 bookmarks,
+and up to 50 launch switches, each at most 200 characters.
+Switches Wily owns or that weaken isolation are rejected, including remote-debugging-_,
+proxy-_, user-data-dir, load-extension, no-sandbox, headless, user-agent and lang.
+Unknown request keys fail locally.
+
+## Browser lifetime
+
+Launch requires an installed core and a signed-in app. Connect Playwright with `connectOverCDP`,
+not `launch`. Open your own page in the existing browser context.
+
+There is no app stop route in the reference API. `stop` verifies the DevTools browser target,
+sends `Browser.close` over WebSocket, then polls the app until it reports stopped.
+`browser.close()` on Playwright's CDP connection only disconnects Playwright.
+`running` also cleans up if CDP discovery or your callback fails. If both work and cleanup
+fail, AggregateError retains both errors. Aborting work does not abort cleanup.
+
+`WaitOptions`: timeoutMs (default 30_000), intervalMs, signal. Always use positive finite
+timeouts/intervals. `attach` validates the profile UUID before reading its directory.
+It checks the browser's `/json/version` against DevToolsActivePort; a stale file is not proof
+that a browser is running. PID/proxy process inspection is best-effort: null if not visible.
+Attach does not launch anything. Leave an attached browser running unless you own its lifetime.
+
+## The profile's proxy
+
+`proxy_server`: what the browser uses, often Wily's HTTP loopback forwarder; only available
+while running in that app. `upstream`: provider URL, including credentials and a server-filled
+sticky session. Never print it. Missing routes on older apps raise UnsupportedError, distinct
+from a missing profile. Undici ProxyAgent supports HTTP(S) forwarders; do not pass it a SOCKS5 URL.
+
+Full scripts: [launch](examples/launch-playwright.ts), [callback](examples/launch-playwright-short.ts),
+[attach](examples/attach-running.ts).

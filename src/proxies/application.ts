@@ -1,0 +1,57 @@
+import { z } from 'zod';
+import type { LocalApi } from '../common/ports.ts';
+import { NotFoundError } from '../common/errors.ts';
+import {
+  proxyChangesSchema,
+  proxyCheckSchema,
+  proxyDraftSchema,
+  proxyImportSchema,
+  proxySchema,
+} from './domain.ts';
+import type { Proxy, ProxyChanges, ProxyCheck, ProxyDraft } from './domain.ts';
+
+const path = (id: string, tail = ''): string => `/v1/proxies/${encodeURIComponent(id)}${tail}`;
+export class Proxies {
+  constructor(private readonly api: LocalApi) {}
+  async list(): Promise<Proxy[]> {
+    return z.array(proxySchema).parse((await this.api.call('GET', '/v1/proxies'))['proxies']);
+  }
+  async get(id: string): Promise<Proxy> {
+    return proxySchema.parse((await this.api.call('GET', path(id)))['proxy']);
+  }
+  async find(name: string): Promise<Proxy> {
+    const found = (await this.list()).filter((p) => p.name === name);
+    const first = found[0];
+    if (!first || found.length !== 1)
+      throw new NotFoundError(`${found.length} proxies are named ${JSON.stringify(name)}`);
+    return first;
+  }
+  async create(draft: ProxyDraft): Promise<Proxy> {
+    const body = proxyDraftSchema.parse(draft);
+    return proxySchema.parse((await this.api.call('POST', '/v1/proxies', { body }))['proxy']);
+  }
+  async update(id: string, changes: ProxyChanges): Promise<Proxy> {
+    const body = proxyChangesSchema.parse(changes);
+    return proxySchema.parse((await this.api.call('PATCH', path(id), { body }))['proxy']);
+  }
+  async delete(id: string): Promise<void> {
+    await this.api.call('DELETE', path(id));
+  }
+  async check(id: string): Promise<ProxyCheck> {
+    return proxyCheckSchema.parse((await this.api.call('POST', path(id, '/check')))['check']);
+  }
+  async checkDraft(draft: ProxyDraft): Promise<ProxyCheck> {
+    const body = proxyDraftSchema.parse(draft);
+    return proxyCheckSchema.parse(
+      (await this.api.call('POST', '/v1/proxies/check', { body }))['check'],
+    );
+  }
+  async importText(
+    text: string,
+    options: { dryRun?: boolean } = {},
+  ): Promise<Record<string, unknown>> {
+    return this.api.call('POST', '/v1/proxies/import', {
+      body: proxyImportSchema.parse({ text, dry_run: options.dryRun ?? true }),
+    });
+  }
+}

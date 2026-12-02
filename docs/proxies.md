@@ -1,0 +1,44 @@
+# Proxies
+
+| Method                                  | result                                                |
+| --------------------------------------- | ----------------------------------------------------- |
+| `list()`                                | Proxy[]                                               |
+| `get(id)` / `find(exactName)`           | Proxy; find rejects unless exactly one matches        |
+| `create(draft)` / `update(id, changes)` | Proxy                                                 |
+| `delete(id)`                            | void                                                  |
+| `check(id)` / `checkDraft(draft)`       | ProxyCheck with ok, exit_ip, exit_country, latency_ms |
+| `importText(text, { dryRun: true })`    | server report; dry-run is the default                 |
+
+```ts
+const proxy = await wily.proxies.create({
+  name: 'de-1',
+  protocol: 'socks5',
+  host: 'gate.example.net',
+  port: 1080,
+  username: 'customer-{session}',
+  password: 'secret',
+  country: 'de',
+});
+await wily.proxies.update(proxy.id, { notes: 'checked' }); // Only notes is sent.
+```
+
+DTOs are Zod schemas, with TypeScript types derived from the same schema.
+`proxyDraftSchema.parse(input)` validates explicitly; methods also validate before I/O.
+Unknown request fields fail, unknown response fields are ignored.
+
+- name: trimmed, 1–200 characters; host: 1–253, no whitespace, slash, colon, @.
+- port: integer 1–65535 (strings are not coerced).
+- protocol: http / https / socks5.
+- kind: residential / mobile / datacenter / isp / unknown.
+- country: two letters, normalized to uppercase.
+- rotate_url: HTTP(S); credentials: max 1000 characters.
+- Omitted/undefined update fields are not sent; explicit null is sent to clear a field.
+
+Returned Proxy objects are frozen. `alive` is null until checked.
+`url()` percent-encodes credentials; `url({ withCredentials: false })` omits them.
+If credentials contain `{session}`, `url()` refuses to connect with the template:
+use `(await wily.profiles.proxy(id))?.upstream`, filled by the server per profile.
+
+`password` and ProfileProxy's `upstream` are non-enumerable and omitted from inspection/JSON.
+They remain deliberately readable properties. Never log request DTOs or credential-bearing URLs.
+The transport does not log requests.

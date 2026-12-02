@@ -1,0 +1,43 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [24, 26]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Pack and test clean consumer
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/wily-pack" "$RUNNER_TEMP/wily-consumer"
+          npm pack --pack-destination "$RUNNER_TEMP/wily-pack"
+          cd "$RUNNER_TEMP/wily-consumer"
+          npm init -y
+          npm install "$RUNNER_TEMP"/wily-pack/*.tgz
+          node --input-type=module -e "import { Wily, proxyDraftSchema } from '@wilyhq/client'; if (typeof Wily.connect !== 'function' || proxyDraftSchema.safeParse({}).success) process.exit(1)"
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm audit --audit-level=high

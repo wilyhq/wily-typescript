@@ -14,7 +14,7 @@ to the cloud. The app owns sign-in, credentials and browser state.
 Not published to npm yet. Install from GitHub (the `prepare` script builds the package):
 
 ```sh
-npm install github:wilyhq/wily-typescript
+npm install git+https://github.com/wilyhq/wily-typescript.git
 ```
 
 Start the Wily desktop app or `wily serve`, then sign in with `wily login`.

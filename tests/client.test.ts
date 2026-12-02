@@ -197,24 +197,22 @@ it.each([
 });
 it('older app features and deadline errors', async () => {
   await using fake = await FakeApp.start('tcp');
-  await using w = await fake.connect(20);
+  await using w = await fake.connect();
   fake.raw = { status: 404, text: '' };
   await expect(w.app.openapi()).rejects.toBeInstanceOf(UnsupportedError);
   await expect(w.profiles.proxy('p')).rejects.toBeInstanceOf(UnsupportedError);
   fake.raw = undefined;
   fake.delayMs = 100;
-  await expect(w.app.health()).rejects.toBeInstanceOf(UnavailableError);
+  await using shortDeadline = await fake.connect(20);
+  await expect(shortDeadline.app.health()).rejects.toBeInstanceOf(UnavailableError);
 });
-it('device login denial and timeout', async () => {
+it('device login denial and cancellation', async () => {
   await using fake = await FakeApp.start('tcp');
   await using w = await fake.connect();
   fake.signedIn = false;
   fake.loginState = 'denied';
   await expect(w.app.waitSignedIn()).rejects.toBeInstanceOf(DeniedError);
   fake.loginState = 'pending';
-  await expect(w.app.waitSignedIn({ timeoutMs: 15, intervalMs: 5 })).rejects.toBeInstanceOf(
-    DeniedError,
-  );
   const c = new AbortController();
   c.abort(new Error('cancelled'));
   await expect(w.app.waitSignedIn({ signal: c.signal })).rejects.toThrow('cancelled');

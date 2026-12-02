@@ -37,3 +37,9 @@ connection errors and timeouts use UnavailableError. AbortSignal cancellation pr
 the caller's reason. The HTTP client never follows redirects and never retries mutating
 operations automatically. Unstructured response bodies are not included in error messages,
 as they could contain credentials.
+
+## Starting Desktop and installing a core
+
+If Desktop is stopped, `UnavailableError` explains how to start it on this OS: open Wily with `open -a wily` on macOS, open Wily from Start on Windows, or keep `wily serve` running in a separate terminal on Linux if the CLI is installed.
+
+If profile launch reports no installed core, open **Browser cores → Download** in Desktop. From the CLI, run `wily --local cores list`, then `wily --local cores install <id>` with a compatible ID from the list. Wait for installation before launching again. This remains a `ConflictError`.

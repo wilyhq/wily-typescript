@@ -1,3 +1,4 @@
+import { startupHint } from './startup.ts';
 import { Pool } from 'undici';
 import { z } from 'zod';
 import type { Door } from '../domain.ts';
@@ -57,9 +58,7 @@ export class HttpApi implements LocalApi {
     } catch (cause) {
       if (options.signal?.aborted) throw options.signal.reason;
       // Do not include raw transport errors: they can contain sensitive headers.
-      throw new UnavailableError(`cannot reach the Wily app for ${method} ${path}`, undefined, {
-        cause,
-      });
+      throw connectionError(method, path, cause);
     }
     let parsed: unknown;
     try {
@@ -108,4 +107,16 @@ function responseError(status: number, parsed: unknown, path: string): WilyError
   if (status === 403) return errorFor('denied', 'the app refused this request', status);
   if (status === 404) return errorFor('not_found', `the app has no ${path}`, status);
   return new WilyError(`the app returned HTTP ${status}`, status);
+}
+
+function connectionError(method: string, path: string, cause: unknown): UnavailableError {
+  const stopped =
+    typeof cause === 'object' &&
+    cause !== null &&
+    'code' in cause &&
+    (cause.code === 'ECONNREFUSED' || cause.code === 'ENOENT');
+  const hint = stopped ? `. ${startupHint()}` : '';
+  return new UnavailableError(`cannot reach the Wily app for ${method} ${path}${hint}`, undefined, {
+    cause,
+  });
 }

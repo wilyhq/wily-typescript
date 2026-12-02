@@ -1,3 +1,4 @@
+import { startupHint } from './startup.ts';
 import { readFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { join, posix, win32 } from 'node:path';
@@ -29,10 +30,12 @@ export async function discover(root: string): Promise<Door> {
   let raw: unknown;
   try {
     raw = JSON.parse(await readFile(join(root, 'desktop.json'), 'utf8'));
-  } catch {
-    throw new UnavailableError(
-      'the Wily app is not running or desktop.json is unreadable: start it, or run `wily serve`',
-    );
+  } catch (cause) {
+    if (typeof cause === 'object' && cause !== null && 'code' in cause && cause.code === 'ENOENT')
+      throw new UnavailableError(
+        `the Wily app is not running (no desktop.json in ${root}). ${startupHint()}`,
+      );
+    throw new UnavailableError(`cannot read a valid desktop.json in ${root}`);
   }
   const result = discoverySchema.safeParse(raw);
   if (!result.success) throw new UnavailableError('invalid desktop.json');

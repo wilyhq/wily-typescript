@@ -13,6 +13,7 @@ import {
   Wily,
   WilyError,
 } from '../src/index.ts';
+import { startupHint } from '../src/common/infrastructure/startup.ts';
 import { FakeApp, doors } from './fake-app.ts';
 
 const draft = {
@@ -167,15 +168,15 @@ it('explicit transports and options, missing/invalid discovery and a dead app', 
   await expect(Wily.connect({ port: fake.port })).rejects.toThrow('token');
   await expect(Wily.connect({ socket: 'x', port: 10, token: 't' })).rejects.toThrow('not both');
   await expect(Wily.connect({ token: 't' })).rejects.toThrow('explicit TCP');
-  await expect(Wily.connect({ dataDir: join(fake.root, 'missing') })).rejects.toBeInstanceOf(
-    UnavailableError,
+  await expect(Wily.connect({ dataDir: join(fake.root, 'missing') })).rejects.toThrow(
+    startupHint(),
   );
   for (const content of ['{', '{"port":0}', '{}']) {
     await writeFile(join(fake.root, 'desktop.json'), content);
     await expect(fake.connect()).rejects.toBeInstanceOf(UnavailableError);
   }
-  await using dead = await Wily.connect({ port: 1, token: 't', timeoutMs: 20 });
-  await expect(dead.app.health()).rejects.toBeInstanceOf(UnavailableError);
+  await using dead = await Wily.connect({ port: 1, token: 't', timeoutMs: 5000 });
+  await expect(dead.app.health()).rejects.toThrow(startupHint());
   await using ipcFake = await FakeApp.start('ipc');
   await using ipc = await Wily.connect({ socket: ipcFake.socket });
   expect((await ipc.app.health()).app).toBe('wily');
@@ -216,4 +217,30 @@ it('device login denial and cancellation', async () => {
   const c = new AbortController();
   c.abort(new Error('cancelled'));
   await expect(w.app.waitSignedIn({ signal: c.signal })).rejects.toThrow('cancelled');
+});
+
+it.each([
+  ['darwin', 'open -a wily'],
+  ['win32', 'Start'],
+  ['linux', 'wily serve'],
+])('startup hint for %s', (platform, action) => {
+  expect(startupHint(platform)).toContain(action);
+});
+describe.each(doors)('%s launch recovery', (kind) => {
+  it('only adds installation steps to missing-core conflicts', async () => {
+    await using fake = await FakeApp.start(kind);
+    await using w = await fake.connect();
+    for (const [message, expected] of [
+      [
+        'no browser core is installed for this machine (the profile asks for `auto`)',
+        /wily --local cores install <id>/,
+      ],
+      ['already running', /^already running$/],
+    ] as const) {
+      fake.raw = { status: 409, text: JSON.stringify({ error: { code: 'conflict', message } }) };
+      const launch = w.profiles.launch('test');
+      await expect(launch).rejects.toMatchObject({ name: 'ConflictError', status: 409 });
+      await expect(launch).rejects.toThrow(expected);
+    }
+  });
 });

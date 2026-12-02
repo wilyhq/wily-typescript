@@ -83,8 +83,22 @@ export class Profiles {
     return profile(await this.api.call('POST', path(id, '/clone')));
   }
   async launch(id: string): Promise<Launch> {
-    const d = await this.api.call('POST', path(id, '/launch'), { timeoutMs: 600_000 });
-    return launchSchema.parse({ ...d, ...jsonObjectSchema.parse(d['launched'] ?? {}) });
+    try {
+      const d = await this.api.call('POST', path(id, '/launch'), { timeoutMs: 600_000 });
+      return launchSchema.parse({ ...d, ...jsonObjectSchema.parse(d['launched'] ?? {}) });
+    } catch (cause) {
+      if (
+        !(cause instanceof ConflictError) ||
+        !cause.message.startsWith('no browser core is installed for this machine')
+      )
+        throw cause;
+      throw new ConflictError(
+        `${cause.message}. ` +
+          'Open Desktop → Browser cores and select Download for a core for this machine, or run `wily --local cores list` and `wily --local cores install <id>` with an ID from that list. Wait for installation to finish, then launch the profile again.',
+        cause.status,
+        { cause },
+      );
+    }
   }
   async proxy(id: string): Promise<ProfileProxy | null> {
     let d: Record<string, unknown>;

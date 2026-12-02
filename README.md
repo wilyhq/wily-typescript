@@ -59,6 +59,15 @@ Wily launches its own browser core. Puppeteer can use `devtools.wsUrl`.
 
 ## Guides
 
+- **[For AI agents](docs/agents.md):** read-only preflight, task-to-method map, permissions,
+  secrets, browser ownership and recovery. Start with `node docs/examples/quickstart.ts`;
+  mutation examples are not connectivity checks.
+- **Changing this repository:** read [AGENTS.md](AGENTS.md) first, then
+  [development](docs/development.md). Run `npm ci` and `npm run check`; change code, tests,
+  guide and example together, and require green CI before declaring the change ready.
+- The SDK connects to an already running local app. Do not create/delete records, sign out,
+  or stop somebody else's browser merely to test the connection.
+
 - [Connecting and sign-in](docs/connecting.md)
 - [Proxies and DTO validation](docs/proxies.md)
 - [Profiles, ETags, launch/attach/stop](docs/profiles.md)

@@ -4,6 +4,8 @@ This repository is public. No private hosts, credentials, customer data or inter
 in code, documentation or commits.
 
 Read docs/architecture.md before adding modules and docs/development.md for the gates.
+For agents using the SDK against a real account or browser, read docs/agents.md first.
+Repository tests do not require either.
 Run `npm run check` before pushing. DTO rules belong in Zod schemas. Keep app/proxies/profiles
 independent. Cover TCP and the OS's IPC transport; do not replace integration tests with fetch mocks.
 Change public API, guides and runnable examples together.

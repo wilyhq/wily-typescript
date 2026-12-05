@@ -29,6 +29,19 @@ await wily.profiles.update(current, { notes: 'ready' }); // If-Match: current.et
 
 Updating with a Profile carries its ETag and raises ConflictError on concurrent changes;
 passing an id is unconditional. Unset fields are omitted, null clears a field.
+`core` picks a catalog browser core; `local: true` keeps state on this device, while
+`local: false` uses cloud state and counts against its quota. Changing cloud to local
+permanently deletes cloud snapshots, cookies and site state rather than copying them to this
+device. Only do that after explicit consent, and pass the current Profile for ETag protection:
+
+```ts
+const current = await wily.profiles.get(id);
+const changed = await wily.profiles.update(current, { core: 'wily-159-0045-mac-arm64' });
+// After confirming that deletion of cloud snapshots is intended:
+const local = await wily.profiles.update(changed, { local: true });
+if (!local.local) throw new Error('conversion did not complete');
+```
+
 Response fields use the app's `snake_case`; JS methods use `camelCase`.
 Timestamps remain ISO strings (no implicit Date conversion). `running`/`trashed` are booleans.
 

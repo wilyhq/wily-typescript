@@ -95,6 +95,12 @@ describe.each(doors)('%s real transport', (kind) => {
     expect(updated.notes).toBe('x');
     expect(fake.seen.at(-1)?.body).toEqual({ notes: 'x', proxy_id: null });
     expect(fake.seen.at(-1)?.headers['if-match']).toBe('"1"');
+    const stored = await w.profiles.update(updated, { core: 'wily-159-test', local: true });
+    expect(stored.core).toBe('wily-159-test');
+    expect(stored.local).toBe(true);
+    expect(fake.seen.at(-1)?.body).toEqual({ core: 'wily-159-test', local: true });
+    expect(fake.seen.at(-1)?.headers['if-match']).toBe('"2"');
+    expect((await w.profiles.update(stored, { local: false })).local).toBe(false);
     await expect(w.profiles.update(current, { notes: 'stale' })).rejects.toBeInstanceOf(
       ConflictError,
     );

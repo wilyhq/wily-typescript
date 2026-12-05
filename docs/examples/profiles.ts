@@ -6,6 +6,7 @@ const proxy = await wily.proxies.find('de-residential-1');
 const folder = await wily.profiles.createFolder('Shops');
 const profile = await wily.profiles.create({
   name: 'shop-de-1',
+  local: true, // New synthetic profile: no cloud snapshots to delete.
   folder_id: folder.id,
   os: 'windows11',
   proxy_id: proxy.id,

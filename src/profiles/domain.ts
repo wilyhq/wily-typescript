@@ -47,6 +47,7 @@ const fields = {
   notes: z.string().nullable().optional(),
   os: z.enum(['macos', 'windows11', 'windows10', 'linux']).nullable().optional(),
   core: z.string().nullable().optional(),
+  local: z.boolean().optional(),
   proxy_id: z.uuid().nullable().optional(),
   geo_from_proxy: z.boolean().nullable().optional(),
   timezone: z
@@ -89,6 +90,7 @@ export const profileSchema = z
     notes: z.string().default(''),
     os: z.string().default(''),
     core: z.string().default(''),
+    local: z.boolean().default(false),
     proxy: z
       .object({
         id: z.string(),

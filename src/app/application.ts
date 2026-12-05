@@ -1,5 +1,6 @@
+import { z } from 'zod';
 import type { Clock, LocalApi, WaitOptions } from '../common/ports.ts';
-import { waitOptionsSchema } from '../common/domain.ts';
+import { jsonObjectSchema, waitOptionsSchema } from '../common/domain.ts';
 import { DeniedError, NotFoundError, UnsupportedError } from '../common/errors.ts';
 import { authStatusSchema, deviceCodeSchema, healthSchema, userSchema } from './domain.ts';
 import type { AuthStatus, DeviceCode, Health, User } from './domain.ts';
@@ -33,6 +34,74 @@ export class App {
         throw new UnsupportedError('this app has no /openapi.json: update it past 0.1.6', 404);
       throw e;
     }
+  }
+  async workspace(): Promise<Record<string, unknown>> {
+    return jsonObjectSchema.parse((await this.api.call('GET', '/v1/workspace'))['workspace']);
+  }
+  async coreChangelog(id: string): Promise<string[]> {
+    return z
+      .array(z.string())
+      .parse(
+        (await this.api.call('GET', `/v1/cores/${encodeURIComponent(id)}/changelog`))['entries'],
+      );
+  }
+  async cores(): Promise<Record<string, unknown>> {
+    return this.api.call('GET', '/v1/cores');
+  }
+  async coreChannel(name: string, enabled: boolean): Promise<Record<string, unknown>> {
+    return this.api.call('PUT', `/v1/cores/channels/${encodeURIComponent(name)}`, {
+      body: { enabled },
+    });
+  }
+  async installCore(id: string): Promise<Record<string, unknown>> {
+    return this.api.call('POST', `/v1/cores/${encodeURIComponent(id)}/install`, {
+      timeoutMs: 600_000,
+    });
+  }
+  async removeCore(id: string): Promise<Record<string, unknown>> {
+    return this.api.call('DELETE', `/v1/cores/${encodeURIComponent(id)}`);
+  }
+  async settings(): Promise<Record<string, unknown>> {
+    return this.api.call('GET', '/v1/settings');
+  }
+  async setSetting(key: string, value: string | null): Promise<Record<string, unknown>> {
+    const path = `/v1/settings/${encodeURIComponent(key)}`;
+    return value === null
+      ? this.api.call('DELETE', path)
+      : this.api.call('PUT', path, { body: { value } });
+  }
+  async syncSettings(): Promise<Record<string, unknown>> {
+    return this.api.call('POST', '/v1/settings/sync');
+  }
+  async devices(): Promise<Record<string, unknown>> {
+    return this.api.call('GET', '/v1/devices');
+  }
+  async renameDevice(id: string, name: string): Promise<Record<string, unknown>> {
+    return this.api.call('PATCH', `/v1/devices/${encodeURIComponent(id)}`, { body: { name } });
+  }
+  async revokeDevice(id: string): Promise<Record<string, unknown>> {
+    return this.api.call('DELETE', `/v1/devices/${encodeURIComponent(id)}`);
+  }
+  async refreshCores(): Promise<Record<string, unknown>> {
+    return this.api.call('POST', '/v1/cores/refresh');
+  }
+  async coreStatus(id: string): Promise<Record<string, unknown>> {
+    return this.api.call('GET', `/v1/cores/${encodeURIComponent(id)}`);
+  }
+  async launchCore(
+    id: string,
+    options: Record<string, unknown> = {},
+  ): Promise<Record<string, unknown>> {
+    return this.api.call('POST', `/v1/cores/${encodeURIComponent(id)}/launch`, { body: options });
+  }
+  async checkUpdate(channel?: 'stable' | 'beta'): Promise<Record<string, unknown>> {
+    return this.api.call('GET', '/v1/update/check', { query: channel ? { channel } : {} });
+  }
+  async applyUpdate(channel?: 'stable' | 'beta'): Promise<Record<string, unknown>> {
+    return this.api.call('POST', '/v1/update/apply', {
+      body: channel ? { channel } : {},
+      timeoutMs: 600_000,
+    });
   }
   async waitSignedIn(options: WaitOptions = {}): Promise<AuthStatus> {
     waitOptionsSchema.parse(options);

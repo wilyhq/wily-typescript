@@ -60,7 +60,9 @@ export class Profiles {
   }
   async create(draft: ProfileDraft = {}): Promise<Profile> {
     return profile(
-      await this.api.call('POST', '/v1/profiles', { body: profileDraftSchema.parse(draft) }),
+      await this.api.call('POST', '/v1/profiles', {
+        body: { local: true, ...profileDraftSchema.parse(draft) },
+      }),
     );
   }
   async update(current: Profile | string, changes: ProfileChanges): Promise<Profile> {
@@ -79,8 +81,20 @@ export class Profiles {
   async restore(id: string): Promise<Profile> {
     return profile(await this.api.call('POST', path(id, '/restore')));
   }
-  async clone(id: string): Promise<Profile> {
-    return profile(await this.api.call('POST', path(id, '/clone')));
+  async clone(id: string, cookies = false): Promise<Profile> {
+    return profile(await this.api.call('POST', path(id, '/clone'), { body: { cookies } }));
+  }
+  async batch(body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.api.call('POST', '/v1/profiles/batch', { body });
+  }
+  async defaults(): Promise<Record<string, unknown>> {
+    return this.api.call('GET', '/v1/profile-defaults');
+  }
+  async setDefaults(fields: Record<string, unknown>): Promise<Record<string, unknown>> {
+    return this.api.call('PUT', '/v1/profile-defaults', { body: fields });
+  }
+  async stopById(id: string): Promise<Record<string, unknown>> {
+    return this.api.call('POST', path(id, '/stop'), { timeoutMs: 600_000 });
   }
   async launch(id: string): Promise<Launch> {
     try {
@@ -134,6 +148,56 @@ export class Profiles {
   }
   async deleteFolder(id: string): Promise<void> {
     await this.api.call('DELETE', `/v1/profile-folders/${encodeURIComponent(id)}`);
+  }
+  async renameFolder(id: string, name: string): Promise<Folder> {
+    return folderSchema.parse(
+      (
+        await this.api.call('PATCH', `/v1/profile-folders/${encodeURIComponent(id)}`, {
+          body: { name: nameSchema.parse(name) },
+        })
+      )['folder'],
+    );
+  }
+  async cookies(id: string, values = false): Promise<Record<string, unknown>> {
+    return this.api.call('GET', path(id, '/cookies'), { query: { values } });
+  }
+  async importCookies(
+    id: string,
+    cookies: Record<string, unknown>[],
+    replace = false,
+  ): Promise<Record<string, unknown>> {
+    return this.api.call('POST', path(id, '/cookies/import'), { body: { cookies, replace } });
+  }
+  async deleteCookies(
+    id: string,
+    cookies: { name: string; domain: string; path?: string }[],
+  ): Promise<Record<string, unknown>> {
+    return this.api.call('POST', path(id, '/cookies/delete'), { body: { cookies } });
+  }
+  async clearCookies(id: string): Promise<Record<string, unknown>> {
+    return this.api.call('DELETE', path(id, '/cookies'));
+  }
+  async exportCookies(id: string): Promise<Record<string, unknown>> {
+    return this.api.call('GET', path(id, '/cookies/export'));
+  }
+  async snapshots(id: string): Promise<Record<string, unknown>> {
+    return this.api.call('GET', path(id, '/snapshots'));
+  }
+  async restoreSnapshot(id: string, snapshotId: string): Promise<Record<string, unknown>> {
+    return this.api.call('POST', path(id, `/snapshots/${encodeURIComponent(snapshotId)}/restore`));
+  }
+  async stateAccess(id: string, page = 1, limit = 20): Promise<Record<string, unknown>> {
+    return this.api.call('GET', path(id, '/state-access'), { query: { page, limit } });
+  }
+  async importText(text: string, dryRun = true): Promise<Record<string, unknown>> {
+    return this.api.call('POST', '/v1/profiles/import', { body: { text, dry_run: dryRun } });
+  }
+  async bulk(
+    action: 'move' | 'add_tags' | 'remove_tags' | 'set_proxy' | 'trash' | 'restore',
+    ids: string[],
+    fields: Record<string, unknown> = {},
+  ): Promise<Record<string, unknown>> {
+    return this.api.call('POST', '/v1/profiles/bulk', { body: { action, ids, ...fields } });
   }
   async devtools(launch: Launch, options: WaitOptions = {}): Promise<DevTools> {
     waitOptionsSchema.parse(options);

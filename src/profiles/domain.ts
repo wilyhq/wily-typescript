@@ -60,6 +60,12 @@ const fields = {
     .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/)
     .nullable()
     .optional(),
+  languages: z
+    .array(z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/))
+    .min(1)
+    .max(10)
+    .nullable()
+    .optional(),
   webrtc: z.enum(['proxy', 'off', 'real']).nullable().optional(),
   start_url: httpUrlSchema.nullable().optional(),
   bookmarks: z.array(bookmarkSchema).max(500).nullable().optional(),
@@ -102,6 +108,7 @@ export const profileSchema = z
     geo_from_proxy: z.boolean().default(true),
     timezone: z.string().nullish(),
     locale: z.string().nullish(),
+    languages: z.array(z.string()).nullish(),
     webrtc: z.string().default('proxy'),
     start_url: z.string().nullish(),
     bookmarks: z.array(bookmarkSchema).default([]),

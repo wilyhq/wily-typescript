@@ -1,13 +1,14 @@
 # Proxies
 
-| Method                                  | result                                                |
-| --------------------------------------- | ----------------------------------------------------- |
-| `list()`                                | Proxy[]                                               |
-| `get(id)` / `find(exactName)`           | Proxy; find rejects unless exactly one matches        |
-| `create(draft)` / `update(id, changes)` | Proxy                                                 |
-| `delete(id)`                            | void                                                  |
-| `check(id)` / `checkDraft(draft)`       | ProxyCheck with ok, exit_ip, exit_country, latency_ms |
-| `importText(text, { dryRun: true })`    | server report; dry-run is the default                 |
+| Method                                      | result                                                   |
+| ------------------------------------------- | -------------------------------------------------------- |
+| `list()`                                    | Proxy[]                                                  |
+| `get(id)` / `find(exactName)`               | Proxy; find rejects unless exactly one matches           |
+| `create(draft)` / `update(id, changes)`     | Proxy                                                    |
+| `delete(id)`                                | void                                                     |
+| `check(id)` / `checkDraft(draft)`           | ProxyCheck with ok, exit_ip, exit_country, latency_ms    |
+| `checkLocal(id)` / `checkDraftLocal(draft)` | local probe with `report`: complete JSON journal or null |
+| `importText(text, { dryRun: true })`        | server report; dry-run is the default                    |
 
 ```ts
 const proxy = await wily.proxies.create({
@@ -35,6 +36,9 @@ Unknown request fields fail, unknown response fields are ignored.
 - Omitted/undefined update fields are not sent; explicit null is sent to clear a field.
 
 Returned Proxy objects are frozen. `alive` is null until checked.
+`has_rotate_url` and `usage_30d_bytes` mirror the UI. Server checks and local checks use
+different network paths; a local report includes summary, events and check_id and may include
+connection details. Share it deliberately.
 `url()` percent-encodes credentials; `url({ withCredentials: false })` omits them.
 If credentials contain `{session}`, `url()` refuses to connect with the template:
 use `(await wily.profiles.proxy(id))?.upstream`, filled by the server per profile.

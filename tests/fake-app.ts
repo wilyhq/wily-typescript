@@ -130,15 +130,38 @@ export class FakeApp implements AsyncDisposable {
       this.signedIn = false;
       return {};
     }
+    if (this.isAppPath(path)) return this.appRoute(path);
     if (path.startsWith('/v1/proxies')) return this.proxyRoute(method, url, body);
     if (path.startsWith('/v1/profile-folders')) return this.folderRoute(method, url, body);
     if (path.startsWith('/v1/profiles')) return this.profileRoute(method, url, body, headers);
     throw apiError(404, 'not_found', 'missing');
   }
+  private isAppPath(path: string): boolean {
+    return (
+      ['/v1/workspace', '/v1/cores', '/v1/devices', '/v1/profile-defaults'].includes(path) ||
+      ['/v1/settings', '/v1/update', '/v1/devices/', '/v1/cores/'].some((prefix) =>
+        path.startsWith(prefix),
+      )
+    );
+  }
+  private appRoute(path: string): unknown {
+    if (path === '/v1/workspace')
+      return { workspace: { name: 'Synthetic', usage: { profiles: { used: 0, limit: 3 } } } };
+    if (path === '/v1/cores') return { cores: [] };
+    if (path === '/v1/cores/refresh') return { cores: [] };
+    if (path.endsWith('/changelog')) return { entries: ['Synthetic release'] };
+    if (path.startsWith('/v1/settings')) return { settings: {} };
+    if (path === '/v1/profile-defaults') return { defaults: { name_template: 'synthetic {n}' } };
+    if (path.startsWith('/v1/update')) return { status: 'up_to_date' };
+    if (path.startsWith('/v1/cores/')) return { core: { id: 'synthetic' } };
+    return { devices: [] };
+  }
   private proxyRoute(method: string, url: URL, body: Record<string, unknown>): unknown {
     const [, , , id, action] = url.pathname.split('/');
     const check = { status: 'ok', exit_ip: '203.0.113.7', exit_country: 'DE', latency_ms: 20 };
     if (id === 'check') return { check };
+    if (id === 'check-local')
+      return { report: { check_id: 'synthetic', summary: { origin: 'desktop' }, events: [] } };
     if (id === 'import')
       return { parsed: String(body['text']).split('\n').length, created: body['dry_run'] ? 0 : 2 };
     if (!id && method === 'GET') return { proxies: [...this.proxies.values()] };
@@ -153,6 +176,8 @@ export class FakeApp implements AsyncDisposable {
       p['last_check'] = check;
       return { check };
     }
+    if (action === 'check-local')
+      return { report: { check_id: 'synthetic', summary: { origin: 'desktop' }, events: [] } };
     if (method === 'PATCH') Object.assign(p, body);
     if (method === 'DELETE') {
       this.proxies.delete(id);
@@ -162,6 +187,12 @@ export class FakeApp implements AsyncDisposable {
   }
   private folderRoute(method: string, url: URL, body: Record<string, unknown>): unknown {
     if (method === 'GET') return { folders: [...this.folders.values()] };
+    if (method === 'PATCH') {
+      const f = this.folders.get(url.pathname.split('/')[3] ?? '');
+      if (!f) throw apiError(404, 'not_found', 'no folder');
+      f['name'] = body['name'];
+      return { folder: f };
+    }
     if (method === 'DELETE') {
       this.folders.delete(url.pathname.split('/')[3] ?? '');
       return {};
@@ -177,6 +208,8 @@ export class FakeApp implements AsyncDisposable {
     headers: IncomingMessage['headers'],
   ): Promise<unknown> {
     const [, , , id, action] = url.pathname.split('/');
+    if (id === 'import' || id === 'bulk' || id === 'batch')
+      return this.profileCollectionRoute(id, body);
     if (!id && method === 'GET')
       return {
         profiles: [...this.profiles.values()].filter(
@@ -190,8 +223,23 @@ export class FakeApp implements AsyncDisposable {
     }
     const p = this.profiles.get(id);
     if (!p) throw apiError(404, 'not_found', 'no profile');
+    if (action === 'cookies' || action === 'snapshots' || action === 'state-access')
+      return { cookies: [], removed: 1, snapshots: [{ id: 'synthetic-snapshot' }], access: [] };
     if (action === 'launch') return this.launch(p);
+    if (action === 'stop') {
+      p['state'] = 'stopped';
+      return { profile: p };
+    }
     if (action === 'proxy') return this.profileProxy(p);
+    return this.profileMutation(method, action, p, body, headers);
+  }
+  private profileMutation(
+    method: string,
+    action: string | undefined,
+    p: Row,
+    body: Record<string, unknown>,
+    headers: IncomingMessage['headers'],
+  ): unknown {
     if (action === 'restore') p['deleted_at'] = null;
     if (action === 'clone') {
       const copy = { ...p, id: randomUUID(), name: `${String(p['name'])} (copy)` };
@@ -205,6 +253,11 @@ export class FakeApp implements AsyncDisposable {
       Object.assign(p, body, { version: Number(p['version']) + 1 });
     }
     return { profile: p, etag: `"${String(p['version'])}"` };
+  }
+  private profileCollectionRoute(id: string, body: Record<string, unknown>): unknown {
+    if (id === 'bulk') return { changed: z.array(z.string()).parse(body['ids']).length };
+    if (id === 'batch') return { profiles: [] };
+    return { created: 0, rows: [] };
   }
   private profileProxy(p: Row): unknown {
     const proxy = this.proxies.get(String(p['proxy_id']));

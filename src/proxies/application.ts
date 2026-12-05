@@ -46,6 +46,17 @@ export class Proxies {
       (await this.api.call('POST', '/v1/proxies/check', { body }))['check'],
     );
   }
+  async checkLocal(id: string): Promise<Record<string, unknown>> {
+    return this.api.call('POST', `/v1/proxies/${encodeURIComponent(id)}/check-local`, {
+      timeoutMs: 120_000,
+    });
+  }
+  async checkDraftLocal(draft: ProxyDraft): Promise<Record<string, unknown>> {
+    return this.api.call('POST', '/v1/proxies/check-local', {
+      body: proxyDraftSchema.parse(draft),
+      timeoutMs: 120_000,
+    });
+  }
   async importText(
     text: string,
     options: { dryRun?: boolean } = {},

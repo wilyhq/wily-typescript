@@ -38,3 +38,14 @@ The app itself polls the device authorization server. The library polls only loc
 See [sign-in.ts](examples/sign-in.ts). Normal HTTP timeout: 30 seconds; connection: 5 seconds;
 launch: 10 minutes. `connect({ timeoutMs })` changes normal requests.
 Wait deadlines and intervals are in **milliseconds**, unlike Python's seconds.
+
+# Account and machine status
+
+`wily.app.workspace()` returns plan, limits and usage; `devices()` returns the account's
+device list. `cores()` lists builds, `coreChangelog(id)` returns public release notes;
+`coreChannel(name, enabled)`, `installCore(id)` and `removeCore(id)` manage builds.
+`settings()`, `setSetting(key, value)` (`null` resets) and `syncSettings()` use the local API.
+`refreshCores()`, `coreStatus(id)`, `launchCore(id, options?)`, `renameDevice(id, name)`,
+`revokeDevice(id)`, `checkUpdate(channel?)` and `applyUpdate(channel?)` cover the remaining
+machine operations. `applyUpdate` replaces the installed program: inspect `checkUpdate` first.
+These methods require a running app. A core download may take minutes.

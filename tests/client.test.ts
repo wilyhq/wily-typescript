@@ -36,6 +36,20 @@ describe.each(doors)('%s real transport', (kind) => {
     expect(await w.app.whoami()).toMatchObject({ email: 'person@example.com' });
     expect(await w.app.authStatus()).toMatchObject({ signed_in: true });
     expect(await w.app.openapi()).toMatchObject({ openapi: '3.1.0' });
+    expect((await w.app.workspace())['name']).toBe('Synthetic');
+    expect(await w.app.coreChangelog('wily-test')).toEqual(['Synthetic release']);
+    expect((await w.app.cores())['cores']).toEqual([]);
+    expect((await w.app.settings())['settings']).toEqual({});
+    expect((await w.app.devices())['devices']).toEqual([]);
+    expect((await w.app.refreshCores())['cores']).toEqual([]);
+    expect((await w.app.coreStatus('synthetic'))['core']).toEqual({ id: 'synthetic' });
+    expect((await w.app.launchCore('synthetic'))['core']).toEqual({ id: 'synthetic' });
+    expect((await w.app.checkUpdate())['status']).toBe('up_to_date');
+    expect((await w.app.renameDevice('synthetic', 'Test'))['devices']).toEqual([]);
+    await w.app.setSetting('theme', 'light');
+    expect(fake.seen.at(-1)?.method).toBe('PUT');
+    await w.app.setSetting('theme', null);
+    expect(fake.seen.at(-1)?.method).toBe('DELETE');
     expect(inspect(w.door)).not.toContain(fake.token);
     expect(JSON.stringify(w.door)).not.toContain(fake.token);
     await w.app.logout();
@@ -59,6 +73,14 @@ describe.each(doors)('%s real transport', (kind) => {
     expect((await w.proxies.find(p.name)).id).toBe(p.id);
     expect((await w.proxies.list()).length).toBe(1);
     expect((await w.proxies.checkDraft(draft)).ok).toBe(true);
+    expect((await w.proxies.checkDraftLocal(draft))['report']).toMatchObject({
+      check_id: 'synthetic',
+    });
+    expect(fake.seen.at(-1)?.path).toBe('/v1/proxies/check-local');
+    expect((await w.proxies.checkLocal(p.id))['report']).toMatchObject({
+      summary: { origin: 'desktop' },
+    });
+    expect(p.has_rotate_url).toBe(false);
     expect((await w.proxies.check(p.id)).exit_ip).toBe('203.0.113.7');
     expect((await w.proxies.get(p.id)).alive).toBe(true);
     p = await w.proxies.update(p.id, { notes: 'changed', password: null });
@@ -101,6 +123,36 @@ describe.each(doors)('%s real transport', (kind) => {
     expect(fake.seen.at(-1)?.body).toEqual({ core: 'wily-159-test', local: true });
     expect(fake.seen.at(-1)?.headers['if-match']).toBe('"2"');
     expect((await w.profiles.update(stored, { local: false })).local).toBe(false);
+    const withLanguages = await w.profiles.update(await w.profiles.get(p.id), {
+      languages: ['ru-RU', 'de-DE'],
+    });
+    expect(withLanguages.languages).toEqual(['ru-RU', 'de-DE']);
+    expect((await w.profiles.update(withLanguages, { languages: null })).languages).toBeNull();
+    expect((await w.profiles.cookies(p.id))['cookies']).toEqual([]);
+    expect((await w.profiles.exportCookies(p.id))['cookies']).toEqual([]);
+    expect(
+      (
+        await w.profiles.importCookies(p.id, [
+          { name: 'synthetic', domain: 'example.com', value: 'x' },
+        ])
+      )['removed'],
+    ).toBe(1);
+    expect(
+      (await w.profiles.deleteCookies(p.id, [{ name: 'synthetic', domain: 'example.com' }]))[
+        'removed'
+      ],
+    ).toBe(1);
+    expect((await w.profiles.clearCookies(p.id))['removed']).toBe(1);
+    expect((await w.profiles.snapshots(p.id))['snapshots']).toBeDefined();
+    await w.profiles.restoreSnapshot(p.id, 'synthetic-snapshot');
+    expect((await w.profiles.stateAccess(p.id))['access']).toEqual([]);
+    expect((await w.profiles.importText('name\nsynthetic'))['created']).toBe(0);
+    expect((await w.profiles.batch({ count: 2, prefix: 'Synthetic' }))['profiles']).toEqual([]);
+    expect((await w.profiles.defaults())['defaults']).toEqual({ name_template: 'synthetic {n}' });
+    expect((await w.profiles.setDefaults({ name_template: 'Test {n}' }))['defaults']).toBeDefined();
+    expect((await w.profiles.stopById(p.id))['profile']).toBeDefined();
+    expect((await w.profiles.bulk('move', [p.id], { folder_id: null }))['changed']).toBe(1);
+    expect((await w.profiles.renameFolder(f.id, 'Renamed')).name).toBe('Renamed');
     await expect(w.profiles.update(current, { notes: 'stale' })).rejects.toBeInstanceOf(
       ConflictError,
     );

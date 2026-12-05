@@ -14,8 +14,11 @@ const draft = proxyDraftSchema.parse({
 });
 const check = await wily.proxies.checkDraft(draft);
 console.log('exit', check.exit_ip, check.exit_country, check.latency_ms, 'ms');
+const local = await wily.proxies.checkDraftLocal(draft);
+console.log('local check', local['report']);
 const proxy = await wily.proxies.create(draft);
 try {
+  console.log('local journal', (await wily.proxies.checkLocal(proxy.id))['report']);
   await wily.proxies.update(proxy.id, { notes: 'checked from TypeScript' });
   console.log(proxy.name, proxy.url({ withCredentials: false }));
   for (const p of await wily.proxies.list()) console.log(p.name, p.country, p.alive);

@@ -58,6 +58,8 @@ const proxyDataSchema = z.object({
   password: z.string().nullish(),
   kind: proxyKindSchema.default('unknown'),
   country: z.string().nullish(),
+  has_rotate_url: z.boolean().default(false),
+  usage_30d_bytes: z.number().int().nonnegative().nullish(),
   notes: z.string().default(''),
   last_check: proxyCheckSchema.nullish(),
   profiles_count: z.int().default(0),
@@ -77,6 +79,8 @@ export class Proxy {
   declare readonly password: string | null | undefined;
   readonly kind: ProxyKind;
   readonly country: string | null | undefined;
+  readonly has_rotate_url: boolean;
+  readonly usage_30d_bytes: number | null | undefined;
   readonly notes: string;
   readonly last_check: ProxyCheck | null | undefined;
   readonly profiles_count: number;
@@ -91,6 +95,8 @@ export class Proxy {
     this.username = d.username;
     this.kind = d.kind;
     this.country = d.country;
+    this.has_rotate_url = d.has_rotate_url;
+    this.usage_30d_bytes = d.usage_30d_bytes;
     this.notes = d.notes;
     this.last_check = d.last_check;
     this.profiles_count = d.profiles_count;

@@ -1,5 +1,8 @@
 # Profiles
 
+For `prepareNetwork`, `networkStatus`, `cancelNetwork`, and network policy options,
+see [Network sessions](network-sessions.md).
+
 | Method                                                                                 | result                                                                                       |
 | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | `list({ q, folder_id, tag, proxy_id, trash })`                                         | Profile[]                                                                                    |

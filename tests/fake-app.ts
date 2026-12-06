@@ -107,6 +107,10 @@ export class FakeApp implements AsyncDisposable {
       res.writeHead(error.data.status).end(JSON.stringify({ error: error.data }));
     }
   }
+  private networkAnswer(path: string, body: Record<string, unknown>): unknown {
+    if (path.endsWith('/prepare')) return { changed: body['force'] === true };
+    return { state: path.endsWith('/cancel') ? 'cancelling' : 'idle' };
+  }
   private async route(
     method: string,
     url: URL,
@@ -114,6 +118,10 @@ export class FakeApp implements AsyncDisposable {
     headers: IncomingMessage['headers'],
   ): Promise<unknown> {
     const path = url.pathname;
+    if (/^\/v1\/profiles\/[^/]+\/network(?:\/prepare|\/cancel)?$/.test(path))
+      return this.networkAnswer(path, body);
+    if (/^\/v1\/proxies\/[^/]+\/sessions\//.test(path))
+      return { session: { reservation_id: body['operation_id'] } };
     if (path === '/v1/health') return { app: 'wily', version: '0.1.7', pid: 4242, future: true };
     if (path === '/openapi.json') return { openapi: '3.1.0', paths: {} };
     if (path === '/v1/auth/status')

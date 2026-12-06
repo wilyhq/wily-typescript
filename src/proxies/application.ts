@@ -7,8 +7,9 @@ import {
   proxyDraftSchema,
   proxyImportSchema,
   proxySchema,
+  proxySessionRequestSchema,
 } from './domain.ts';
-import type { Proxy, ProxyChanges, ProxyCheck, ProxyDraft } from './domain.ts';
+import type { Proxy, ProxyChanges, ProxyCheck, ProxyDraft, ProxySessionRequest } from './domain.ts';
 
 const path = (id: string, tail = ''): string => `/v1/proxies/${encodeURIComponent(id)}${tail}`;
 export class Proxies {
@@ -39,6 +40,11 @@ export class Proxies {
   }
   async check(id: string): Promise<ProxyCheck> {
     return proxyCheckSchema.parse((await this.api.call('POST', path(id, '/check')))['check']);
+  }
+  /** Low-level lifecycle; reuse operation_id on retries and do not log the returned session ID. */
+  async session(id: string, request: ProxySessionRequest): Promise<Record<string, unknown>> {
+    const { action, ...body } = proxySessionRequestSchema.parse(request);
+    return this.api.call('POST', path(id, `/sessions/${action}`), { body, timeoutMs: 600_000 });
   }
   async checkDraft(draft: ProxyDraft): Promise<ProxyCheck> {
     const body = proxyDraftSchema.parse(draft);

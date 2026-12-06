@@ -20,6 +20,8 @@ export {
   proxyChangesSchema,
   proxyProtocolSchema,
   proxyKindSchema,
+  sessionControlSchema,
+  proxySessionRequestSchema,
   Proxy,
 } from './proxies/domain.ts';
 export type {
@@ -28,14 +30,19 @@ export type {
   ProxyProtocol,
   ProxyKind,
   ProxyCheck,
+  SessionControl,
+  ProxySessionRequest,
 } from './proxies/domain.ts';
 export {
   profileDraftSchema,
   profileChangesSchema,
   profileFilterSchema,
+  networkPolicySchema,
+  networkPreparationSchema,
 } from './profiles/domain.ts';
 export type {
   ProfileDraft,
+  NetworkPolicy,
   ProfileChanges,
   ProfileFilter,
   Profile,

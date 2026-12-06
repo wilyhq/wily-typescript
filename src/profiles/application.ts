@@ -15,6 +15,7 @@ import {
   profileFilterSchema,
   profileProxySchema,
   profileSchema,
+  networkPreparationSchema,
 } from './domain.ts';
 import type {
   DevTools,
@@ -95,6 +96,21 @@ export class Profiles {
   }
   async stopById(id: string): Promise<Record<string, unknown>> {
     return this.api.call('POST', path(id, '/stop'), { timeoutMs: 600_000 });
+  }
+  /** Confirm only after the person approves a possible IP change, including shared provider URLs. */
+  async prepareNetwork(
+    id: string,
+    options: z.input<typeof networkPreparationSchema> = {},
+  ): Promise<Record<string, unknown>> {
+    const body = networkPreparationSchema.parse(options);
+    return this.api.call('POST', path(id, '/network/prepare'), { body, timeoutMs: 600_000 });
+  }
+  async networkStatus(id: string): Promise<Record<string, unknown>> {
+    return this.api.call('GET', path(id, '/network'));
+  }
+  /** An already sent provider control request may finish; it must not be replayed automatically. */
+  async cancelNetwork(id: string): Promise<Record<string, unknown>> {
+    return this.api.call('POST', path(id, '/network/cancel'));
   }
   async launch(id: string): Promise<Launch> {
     try {

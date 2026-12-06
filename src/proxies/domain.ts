@@ -3,7 +3,21 @@ import { httpUrlSchema, nameSchema, portSchema } from '../common/domain.ts';
 
 export const proxyProtocolSchema = z.enum(['http', 'https', 'socks5']);
 export const proxyKindSchema = z.enum(['residential', 'mobile', 'datacenter', 'isp', 'unknown']);
+export const sessionControlSchema = z.strictObject({
+  method: z.enum(['none', 'session_id', 'provider_url']).optional(),
+  scope: z.enum(['profile', 'shared', 'unknown']).optional(),
+  cooldown_seconds: z.int().min(5).max(3600).optional(),
+});
+export type SessionControl = z.input<typeof sessionControlSchema>;
+export const proxySessionRequestSchema = z.strictObject({
+  action: z.enum(['reserve', 'accept', 'cancel', 'rotate', 'rotate-shared']),
+  profile_id: z.uuid(),
+  operation_id: z.uuid(),
+  confirmed: z.boolean().optional(),
+});
+export type ProxySessionRequest = z.input<typeof proxySessionRequestSchema>;
 const fields = {
+  session_control: sessionControlSchema.nullable().optional(),
   name: nameSchema,
   protocol: proxyProtocolSchema,
   host: z
@@ -59,6 +73,7 @@ const proxyDataSchema = z.object({
   kind: proxyKindSchema.default('unknown'),
   country: z.string().nullish(),
   has_rotate_url: z.boolean().default(false),
+  session_control: sessionControlSchema.default({}),
   usage_30d_bytes: z.number().int().nonnegative().nullish(),
   notes: z.string().default(''),
   last_check: proxyCheckSchema.nullish(),
@@ -80,6 +95,7 @@ export class Proxy {
   readonly kind: ProxyKind;
   readonly country: string | null | undefined;
   readonly has_rotate_url: boolean;
+  readonly session_control: SessionControl;
   readonly usage_30d_bytes: number | null | undefined;
   readonly notes: string;
   readonly last_check: ProxyCheck | null | undefined;
@@ -96,6 +112,7 @@ export class Proxy {
     this.kind = d.kind;
     this.country = d.country;
     this.has_rotate_url = d.has_rotate_url;
+    this.session_control = d.session_control;
     this.usage_30d_bytes = d.usage_30d_bytes;
     this.notes = d.notes;
     this.last_check = d.last_check;

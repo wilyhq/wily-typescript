@@ -26,6 +26,24 @@ const draft = {
   country: 'de',
 } as const;
 describe.each(doors)('%s real transport', (kind) => {
+  it('network preparation, cancellation and session operations cross the local door', async () => {
+    await using fake = await FakeApp.start(kind);
+    await using w = await fake.connect();
+    expect(await w.profiles.networkStatus('synthetic')).toEqual({ state: 'idle' });
+    expect(await w.profiles.prepareNetwork('synthetic', { confirmed: true, force: true })).toEqual({
+      changed: true,
+    });
+    expect(fake.seen.at(-1)?.body).toEqual({ confirmed: true, force: true });
+    expect(await w.profiles.cancelNetwork('synthetic')).toEqual({ state: 'cancelling' });
+    const operation_id = randomUUID();
+    expect(
+      await w.proxies.session('synthetic', {
+        action: 'reserve',
+        profile_id: randomUUID(),
+        operation_id,
+      }),
+    ).toEqual({ session: { reservation_id: operation_id } });
+  });
   it('discovery, health, auth, OpenAPI and resource disposal', async () => {
     await using fake = await FakeApp.start(kind);
     await using w = await fake.connect();

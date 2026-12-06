@@ -40,7 +40,19 @@ const bookmarkSchema = z.object({
   folder: z.string().nullish(),
 });
 export type Bookmark = z.input<typeof bookmarkSchema>;
+export const networkPolicySchema = z.strictObject({
+  os_matching: z.enum(['match_required', 'rotate_for_match', 'warn', 'skip']).optional(),
+  recovery: z.enum(['ask', 'new_session', 'keep']).optional(),
+  max_candidates: z.int().min(1).max(50).optional(),
+  deadline_seconds: z.int().min(10).max(300).optional(),
+});
+export type NetworkPolicy = z.input<typeof networkPolicySchema>;
+export const networkPreparationSchema = z.strictObject({
+  confirmed: z.boolean().optional(),
+  force: z.boolean().optional(),
+});
 const fields = {
+  network_policy: networkPolicySchema.nullable().optional(),
   name: nameSchema.nullable().optional(),
   folder_id: z.uuid().nullable().optional(),
   tags: z.array(tagSchema).nullable().optional(),
@@ -106,6 +118,7 @@ export const profileSchema = z
       })
       .nullish(),
     geo_from_proxy: z.boolean().default(true),
+    network_policy: networkPolicySchema.default({}),
     timezone: z.string().nullish(),
     locale: z.string().nullish(),
     languages: z.array(z.string()).nullish(),

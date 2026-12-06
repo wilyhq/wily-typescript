@@ -139,6 +139,8 @@ export class FakeApp implements AsyncDisposable {
       return {};
     }
     if (this.isAppPath(path)) return this.appRoute(path);
+    if (path.startsWith('/v1/proxies/surveys'))
+      return { survey: { run_id: 'synthetic-survey', state: 'running' } };
     if (path.startsWith('/v1/proxies')) return this.proxyRoute(method, url, body);
     if (path.startsWith('/v1/profile-folders')) return this.folderRoute(method, url, body);
     if (path.startsWith('/v1/profiles')) return this.profileRoute(method, url, body, headers);

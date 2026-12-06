@@ -22,6 +22,7 @@ export {
   proxyKindSchema,
   sessionControlSchema,
   proxySessionRequestSchema,
+  proxySurveyRequestSchema,
   Proxy,
 } from './proxies/domain.ts';
 export type {
@@ -32,6 +33,7 @@ export type {
   ProxyCheck,
   SessionControl,
   ProxySessionRequest,
+  ProxySurveyRequest,
 } from './proxies/domain.ts';
 export {
   profileDraftSchema,

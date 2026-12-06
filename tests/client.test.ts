@@ -26,6 +26,23 @@ const draft = {
   country: 'de',
 } as const;
 describe.each(doors)('%s real transport', (kind) => {
+  it('survey launch, history, cancellation and exports use local run routes without saved proxy mutation', async () => {
+    await using fake = await FakeApp.start(kind);
+    await using w = await fake.connect();
+    expect(
+      await w.proxies.surveyStart({ proxy_id: randomUUID(), method: 'fixed', sample_count: 1100 }),
+    ).toMatchObject({ survey: { run_id: 'synthetic-survey' } });
+    expect(fake.seen.at(-1)?.body).toMatchObject({ sample_count: 1100 });
+    await w.proxies.surveys();
+    await w.proxies.surveyGet('synthetic-survey');
+    await w.proxies.surveyCancel('synthetic-survey');
+    await w.proxies.surveyExport('synthetic-survey', 'csv');
+    const before = fake.seen.length;
+    await expect(
+      w.proxies.surveyStart({ proxy_id: randomUUID(), method: 'provider_url' }),
+    ).rejects.toThrow('Provider URL requires a saved proxy and confirmation');
+    expect(fake.seen.length).toBe(before);
+  });
   it('network preparation, cancellation and session operations cross the local door', async () => {
     await using fake = await FakeApp.start(kind);
     await using w = await fake.connect();

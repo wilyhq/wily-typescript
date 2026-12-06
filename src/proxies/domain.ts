@@ -41,6 +41,27 @@ const fields = {
   notes: z.string().nullable().optional(),
 };
 export const proxyDraftSchema = z.strictObject(fields);
+export const proxySurveyRequestSchema = z
+  .strictObject({
+    proxy_id: z.uuid().optional(),
+    draft: proxyDraftSchema.optional(),
+    credential_template: z
+      .strictObject({ username: z.string().max(1000), password: z.string().max(1000) })
+      .optional(),
+    method: z.enum(['fixed', 'session_id', 'provider_url']).default('session_id'),
+    sample_count: z.int().min(1).max(10000).default(100),
+    confirmed: z.boolean().default(false),
+    request_id: z.uuid().optional(),
+  })
+  .refine(
+    (r) => (r.proxy_id === undefined) !== (r.draft === undefined),
+    'Provide exactly one source',
+  )
+  .refine(
+    (r) => r.method !== 'provider_url' || (r.proxy_id !== undefined && r.confirmed),
+    'Provider URL requires a saved proxy and confirmation',
+  );
+export type ProxySurveyRequest = z.input<typeof proxySurveyRequestSchema>;
 export const proxyChangesSchema = proxyDraftSchema.partial();
 export const proxyImportSchema = z.strictObject({
   text: z.string().min(1),

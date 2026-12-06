@@ -8,12 +8,41 @@ import {
   proxyImportSchema,
   proxySchema,
   proxySessionRequestSchema,
+  proxySurveyRequestSchema,
 } from './domain.ts';
-import type { Proxy, ProxyChanges, ProxyCheck, ProxyDraft, ProxySessionRequest } from './domain.ts';
+import type {
+  Proxy,
+  ProxyChanges,
+  ProxyCheck,
+  ProxyDraft,
+  ProxySessionRequest,
+  ProxySurveyRequest,
+} from './domain.ts';
 
 const path = (id: string, tail = ''): string => `/v1/proxies/${encodeURIComponent(id)}${tail}`;
 export class Proxies {
   constructor(private readonly api: LocalApi) {}
+  /** Bounded provider traffic: obtain approval first; reuse request_id when retrying a launch. */
+  async surveyStart(request: ProxySurveyRequest): Promise<Record<string, unknown>> {
+    return this.api.call('POST', '/v1/proxies/surveys', {
+      body: proxySurveyRequestSchema.parse(request),
+    });
+  }
+  async surveys(): Promise<Record<string, unknown>> {
+    return this.api.call('GET', '/v1/proxies/surveys');
+  }
+  async surveyGet(runId: string): Promise<Record<string, unknown>> {
+    return this.api.call('GET', path('surveys', `/${encodeURIComponent(runId)}`));
+  }
+  async surveyCancel(runId: string): Promise<Record<string, unknown>> {
+    return this.api.call('POST', path('surveys', `/${encodeURIComponent(runId)}/cancel`));
+  }
+  async surveyExport(
+    runId: string,
+    format: 'json' | 'csv' = 'json',
+  ): Promise<Record<string, unknown>> {
+    return this.api.call('GET', path('surveys', `/${encodeURIComponent(runId)}/export/${format}`));
+  }
   async list(): Promise<Proxy[]> {
     return z.array(proxySchema).parse((await this.api.call('GET', '/v1/proxies'))['proxies']);
   }

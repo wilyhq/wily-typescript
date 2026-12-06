@@ -1,5 +1,21 @@
 # Proxies
 
+## Exit OS surveys
+
+`surveyStart({ proxy_id, method: 'fixed', sample_count: 100 })` starts bounded sampling
+through the running app. Approve provider traffic first. Supply exactly one `proxy_id`
+or `draft`; methods are `fixed`, `session_id` and `provider_url`. Counts are 1–10,000.
+Session mode requires exactly one explicit `{session}` marker. Provider URL requires
+a saved isolated proxy, one closed associated profile and `confirmed: true`.
+Reuse `request_id` when retrying a launch. Never blindly repeat unknown provider outcomes.
+
+`surveys()`, `surveyGet(runId)`, `surveyCancel(runId)` and `surveyExport(runId, 'json'|'csv')`
+return the app's JSON envelopes. The last ten reports stay local; cancellation retains
+a partial result. Reports contain no credentials or IPs. Percentages include Unknown
+responses but exclude connection failures. Linux/Android and Apple stay ambiguous;
+an IP is not a physical device and may expose a gateway signature. Saved proxy settings
+and profile OS do not change.
+
 | Method                                      | result                                                   |
 | ------------------------------------------- | -------------------------------------------------------- |
 | `list()`                                    | Proxy[]                                                  |

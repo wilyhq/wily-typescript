@@ -50,6 +50,7 @@ export const proxySurveyRequestSchema = z
       .optional(),
     method: z.enum(['fixed', 'session_id', 'provider_url']).default('session_id'),
     sample_count: z.int().min(1).max(10000).default(100),
+    concurrency: z.int().min(1).max(32).default(1),
     confirmed: z.boolean().default(false),
     request_id: z.uuid().optional(),
   })
@@ -60,6 +61,10 @@ export const proxySurveyRequestSchema = z
   .refine(
     (r) => r.method !== 'provider_url' || (r.proxy_id !== undefined && r.confirmed),
     'Provider URL requires a saved proxy and confirmation',
+  )
+  .refine(
+    (r) => r.method !== 'provider_url' || r.concurrency === 1,
+    'Provider URL requires concurrency=1',
   );
 export type ProxySurveyRequest = z.input<typeof proxySurveyRequestSchema>;
 export const proxyChangesSchema = proxyDraftSchema.partial();

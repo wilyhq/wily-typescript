@@ -30,9 +30,14 @@ describe.each(doors)('%s real transport', (kind) => {
     await using fake = await FakeApp.start(kind);
     await using w = await fake.connect();
     expect(
-      await w.proxies.surveyStart({ proxy_id: randomUUID(), method: 'fixed', sample_count: 1100 }),
+      await w.proxies.surveyStart({
+        proxy_id: randomUUID(),
+        method: 'fixed',
+        sample_count: 1100,
+        concurrency: 3,
+      }),
     ).toMatchObject({ survey: { run_id: 'synthetic-survey' } });
-    expect(fake.seen.at(-1)?.body).toMatchObject({ sample_count: 1100 });
+    expect(fake.seen.at(-1)?.body).toMatchObject({ sample_count: 1100, concurrency: 3 });
     await w.proxies.surveys();
     await w.proxies.surveyGet('synthetic-survey');
     await w.proxies.surveyCancel('synthetic-survey');
@@ -41,6 +46,15 @@ describe.each(doors)('%s real transport', (kind) => {
     await expect(
       w.proxies.surveyStart({ proxy_id: randomUUID(), method: 'provider_url' }),
     ).rejects.toThrow('Provider URL requires a saved proxy and confirmation');
+    expect(fake.seen.length).toBe(before);
+    await expect(
+      w.proxies.surveyStart({
+        proxy_id: randomUUID(),
+        method: 'provider_url',
+        confirmed: true,
+        concurrency: 2,
+      }),
+    ).rejects.toThrow('Provider URL requires concurrency=1');
     expect(fake.seen.length).toBe(before);
   });
   it('network preparation, cancellation and session operations cross the local door', async () => {

@@ -8,6 +8,9 @@ Reference: [wilyhq/wily-python](https://github.com/wilyhq/wily-python), commit
 | Wily.connect; close/context manager                                      | await Wily.connect; close/await using                            |
 | app health/auth_status/whoami/login_device/wait_signed_in/logout/openapi | health/authStatus/whoami/loginDevice/waitSignedIn/logout/openapi |
 | proxies list/get/find/create/update/delete/check/check_draft/import_text | list/get/find/create/update/delete/check/checkDraft/importText   |
+| proxies check_local/check_draft_local (raw dict envelope)                | checkLocal/checkDraftLocal (raw object envelope)                 |
+| DiagnosticReport.model_validate(result['report'])                        | diagnosticReportSchema.parse(result['report'])                   |
+| ProxyCheck.exit_city                                                     | ProxyCheck.exit_city                                             |
 | profiles list/get/find/create/update/delete/restore/clone                | same names                                                       |
 | folders/create_folder/delete_folder                                      | folders/createFolder/deleteFolder                                |
 | launch/devtools/attach/proxy/stop                                        | same names                                                       |

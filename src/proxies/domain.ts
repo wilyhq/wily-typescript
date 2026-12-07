@@ -81,6 +81,7 @@ export const proxyCheckSchema = z
     status: z.string(),
     exit_ip: z.string().nullish(),
     exit_country: z.string().nullish(),
+    exit_city: z.string().nullish(),
     latency_ms: z.number().nullish(),
     error_code: z.string().nullish(),
     checked_at: z.string().nullish(),
@@ -166,3 +167,64 @@ export class Proxy {
   }
 }
 export const proxySchema = proxyDataSchema.transform((d) => new Proxy(d));
+
+/** Opt-in parsing: checkLocal/checkDraftLocal continue returning the unmodified envelope. */
+export const diagnosticPhaseSchema = z.object({
+  phase: z.string(),
+  start_offset_us: z.int().nonnegative().nullish(),
+  duration_us: z.int().nonnegative().nullable(),
+  state: z.enum(['running', 'ok', 'failed', 'unavailable', 'not_applicable', 'skipped']),
+  reason_code: z.string().nullable(),
+});
+export const diagnosticAttemptSchema = z.object({
+  attempt_id: z.string(),
+  connection_id: z.string(),
+  purpose: z.enum(['echo', 'stun']).optional(),
+  phases: z.array(diagnosticPhaseSchema),
+});
+export const diagnosticTimingSchema = z.object({
+  schema_version: z.literal(1),
+  clock: z.literal('monotonic'),
+  vantage: z.literal('local'),
+  total_duration_us: z.int().nonnegative().nullable(),
+  truncated: z.boolean().default(false),
+  attempts: z.array(diagnosticAttemptSchema),
+});
+/** Exit geography from the same echo response, carried by the report summary. */
+export const diagnosticLocationSchema = z.object({
+  exit_ip: z.string().nullish(),
+  exit_country: z.string().nullish(),
+  exit_city: z.string().nullish(),
+});
+export const diagnosticPartSchema = z.object({
+  status: z.string(),
+  exit_ip: z.string().nullish(),
+  latency_ms: z.int().nonnegative().nullish(),
+  error_code: z.string().nullish(),
+});
+export const diagnosticSummarySchema = diagnosticLocationSchema.extend({
+  origin: z.string().nullish(),
+  status: z.string().nullish(),
+  echo: diagnosticPartSchema.nullish(),
+  stun: z.record(z.string(), z.unknown()).nullish(),
+  complete: z.boolean().nullish(),
+});
+export const diagnosticReportSchema = z.object({
+  check_id: z.string(),
+  schema_version: z.int().optional(),
+  timezone: z.string().optional(),
+  started_at_utc: z.string().optional(),
+  finished_at_utc: z.string().optional(),
+  proxy: z.record(z.string(), z.unknown()).optional(),
+  summary: diagnosticSummarySchema.optional(),
+  truncated: z.boolean().optional(),
+  events: z.array(z.record(z.string(), z.unknown())).default([]),
+  timing: diagnosticTimingSchema.nullish(),
+});
+export type DiagnosticPhase = z.infer<typeof diagnosticPhaseSchema>;
+export type DiagnosticAttempt = z.infer<typeof diagnosticAttemptSchema>;
+export type DiagnosticTiming = z.infer<typeof diagnosticTimingSchema>;
+export type DiagnosticLocation = z.infer<typeof diagnosticLocationSchema>;
+export type DiagnosticPart = z.infer<typeof diagnosticPartSchema>;
+export type DiagnosticSummary = z.infer<typeof diagnosticSummarySchema>;
+export type DiagnosticReport = z.infer<typeof diagnosticReportSchema>;

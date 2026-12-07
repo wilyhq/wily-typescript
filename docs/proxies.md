@@ -67,3 +67,14 @@ use `(await wily.profiles.proxy(id))?.upstream`, filled by the server per profil
 `password` and ProfileProxy's `upstream` are non-enumerable and omitted from inspection/JSON.
 They remain deliberately readable properties. Never log request DTOs or credential-bearing URLs.
 The transport does not log requests.
+
+### Local diagnostic timing
+
+`checkLocal(id)` and `checkDraftLocal(draft)` retain the original object envelope
+with a nullable `report`. Parse a non-null report explicitly with exported
+`diagnosticReportSchema.parse(result['report'])` for `DiagnosticReport` typed access.
+Optional `timing` contains monotonic microseconds measured locally, separate attempts
+and nullable phase intervals. Null is not zero; legacy journals omit timing.
+Do not sum overlapping phases or confuse local timing with server latency.
+The report summary's country/city describe this echo IP, never configured geography.
+Server `ProxyCheck` exposes nullable `exit_city` as well.

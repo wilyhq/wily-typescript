@@ -1,4 +1,4 @@
-import { proxyDraftSchema, Wily } from '@wilyhq/client';
+import { diagnosticReportSchema, proxyDraftSchema, Wily } from '@wilyhq/client';
 
 // MUTATES your workspace. Replace example provider/credentials before running.
 await using wily = await Wily.connect();
@@ -15,7 +15,16 @@ const draft = proxyDraftSchema.parse({
 const check = await wily.proxies.checkDraft(draft);
 console.log('exit', check.exit_ip, check.exit_country, check.latency_ms, 'ms');
 const local = await wily.proxies.checkDraftLocal(draft);
-console.log('local check', local['report']);
+if (local['report'] !== null && local['report'] !== undefined) {
+  const diagnostic = diagnosticReportSchema.parse(local['report']);
+  console.log('local check', diagnostic.summary);
+  if (diagnostic.timing !== null && diagnostic.timing !== undefined) {
+    console.log('local total', diagnostic.timing.total_duration_us, 'us');
+    for (const attempt of diagnostic.timing.attempts)
+      for (const phase of attempt.phases)
+        console.log(attempt.attempt_id, phase.phase, phase.duration_us, phase.state);
+  }
+}
 const proxy = await wily.proxies.create(draft);
 try {
   console.log('local journal', (await wily.proxies.checkLocal(proxy.id))['report']);

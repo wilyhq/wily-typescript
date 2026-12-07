@@ -55,3 +55,22 @@ export type {
   ProfileProxy,
   RunningBrowser,
 } from './profiles/domain.ts';
+
+export {
+  diagnosticPhaseSchema,
+  diagnosticAttemptSchema,
+  diagnosticTimingSchema,
+  diagnosticLocationSchema,
+  diagnosticPartSchema,
+  diagnosticSummarySchema,
+  diagnosticReportSchema,
+} from './proxies/domain.ts';
+export type {
+  DiagnosticPhase,
+  DiagnosticAttempt,
+  DiagnosticTiming,
+  DiagnosticLocation,
+  DiagnosticPart,
+  DiagnosticSummary,
+  DiagnosticReport,
+} from './proxies/domain.ts';

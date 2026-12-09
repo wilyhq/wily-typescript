@@ -48,7 +48,7 @@
     "@types/ws": "^8.0.0",
     "@vitest/coverage-v8": "5.1.2",
     "dependency-cruiser": "18.9.0",
-    "knip": "6.50.0",
+    "knip": "6.52.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",

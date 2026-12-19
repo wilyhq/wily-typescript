@@ -17,6 +17,14 @@ All app/transport errors extend WilyError (`code`, `exitCode`, `status`, `messag
 | UnsupportedError   | unsupported    | 8        |
 | UnavailableError   | unavailable    | 9        |
 | LeaseRequiredError | lease_required | 10       |
+| LimitError         | limit          | 1        |
+
+`RemoteBrowsers` errors come from the wily server and map by HTTP status to the same classes
+(401 AuthRequiredError — the key is wrong or expired, 403 DeniedError, 404 NotFoundError,
+409 ConflictError, 422 UsageError, 429 LimitError, 503 UnavailableError, unreachable
+NetworkError). `reason` holds the server's own code (`browsers_not_enabled`, `profile_in_use`,
+`browser_capacity`, …) and `details` its extra fields (`kind`, `used`, `limit`, `left_s`). Both
+are empty for errors of the app. See [remote browsers](remote-browsers.md).
 
 ```ts
 import { ConflictError } from '@wilyhq/client';

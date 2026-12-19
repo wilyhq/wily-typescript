@@ -6,8 +6,10 @@ Drive the [Wily](https://wily.bot/) desktop app from TypeScript or JavaScript:
 proxies, profiles, launching browsers, and connecting Playwright/Puppeteer over CDP.
 The TypeScript counterpart of [wily-python](https://github.com/wilyhq/wily-python).
 
-**Node.js 24.11+ · ESM · macOS / Windows / Linux.** Talks to the running app, not directly
-to the cloud. The app owns sign-in, credentials and browser state.
+**Node.js 24.11+ · ESM · macOS / Windows / Linux.** `Wily` talks to the running app, which owns
+sign-in, credentials and browser state. `RemoteBrowsers` is the one part that talks to the wily
+server directly: browsers there, reached with a workspace key — see
+[remote browsers](docs/remote-browsers.md).
 
 ## Install
 
@@ -57,6 +59,19 @@ await wily.profiles.running(profile.id, async (devtools) => {
 `npm install playwright` is needed for this snippet; **no `playwright install`**:
 Wily launches its own browser core. Puppeteer can use `devtools.wsUrl`.
 
+## Remote browsers
+
+```ts
+import { RemoteBrowsers } from '@wilyhq/client';
+
+await using remote = new RemoteBrowsers(); // WILY_API_KEY=wily_sk_… (scope `browsers`)
+await remote.session({}, async (browser) => {
+  console.log(browser.connect_url); // chromium.connectOverCDP(...) or puppeteer.connect(...)
+});
+```
+
+No app and no local browser. Each browser is charged by the minute until closed.
+
 ## Guides
 
 - **[For AI agents](docs/agents.md):** read-only preflight, task-to-method map, permissions,
@@ -71,7 +86,8 @@ Wily launches its own browser core. Puppeteer can use `devtools.wsUrl`.
 - [Connecting and sign-in](docs/connecting.md)
 - [Proxies and DTO validation](docs/proxies.md)
 - [Profiles, ETags, launch/attach/stop](docs/profiles.md)
-- [Seven runnable examples](docs/examples/README.md)
+- [Remote browsers on the wily server](docs/remote-browsers.md)
+- [Runnable examples](docs/examples/README.md)
 - [Errors](docs/errors.md)
 - [Development and quality gates](docs/development.md)
 - [Tooling decisions and sources](docs/tooling.md)

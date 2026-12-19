@@ -96,6 +96,15 @@ A failed `find` alone is not proof that no matching object exists.
   `AggregateError` retains both errors. Report cleanup failure and re-read profile state;
   do not declare a browser stopped or kill unrelated OS processes.
 
+### Remote browsers
+
+`RemoteBrowsers` needs a workspace key (`WILY_API_KEY`), not the app. Every browser takes one of
+the workspace's few places and is charged by the minute until it ends: use `session(...)` or
+close in `finally`; check `usage()` before starting several, and to test the key. A browser in
+`list('live')` this script did not start belongs to a colleague — do not close it, and do not
+call `closeAll()` unless the person asked for a cleanup. `connect_url` and `live_url` carry a
+token: never log them.
+
 ## Secrets and contract details
 
 - Never log discovery tokens, proxy passwords, credential-bearing URLs or complete request DTOs.

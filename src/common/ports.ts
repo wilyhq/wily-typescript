@@ -25,3 +25,12 @@ export interface Clock {
   now(): number;
   sleep(ms: number, signal?: AbortSignal): Promise<void>;
 }
+
+/** The wily server's JSON API: an object, a list, or `null` for an empty answer. */
+export interface ServerApi {
+  call(
+    method: 'GET' | 'POST' | 'DELETE',
+    path: string,
+    options?: Pick<CallOptions, 'body' | 'query' | 'signal'>,
+  ): Promise<unknown>;
+}

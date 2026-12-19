@@ -23,7 +23,9 @@ npm run check
 CI repeats the full gate on macOS, Windows and Linux with Node 24 and 26.
 Every integration test runs against both TCP and IPC (Unix socket on macOS/Linux,
 named pipe on Windows). No account, external network or Wily installation is required.
-Tests never mutate a real workspace. Browser lifecycle tests speak real WebSocket CDP
+Tests never mutate a real workspace. `tests/real-server.test.ts` starts one remote browser on
+the real server only with `WILY_REAL_SERVER=1` and `WILY_API_KEY` (a browser-minute); it is
+skipped otherwise. Browser lifecycle tests speak real WebSocket CDP
 to a fake browser. `@ts-expect-error` assertions are also checked by the native compiler.
 
 Update public methods, relevant guide, example and parity table together.

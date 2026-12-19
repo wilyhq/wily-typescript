@@ -1,0 +1,14 @@
+{
+  "name": "wily-remote-agent-example",
+  "private": true,
+  "description": "An AI agent (Stagehand v3) in a remote wily browser. Kept apart from the SDK's own dependencies.",
+  "type": "module",
+  "scripts": {
+    "start": "node remote-agent.ts"
+  },
+  "dependencies": {
+    "@browserbasehq/stagehand": "3.7.5",
+    "@wilyhq/client": "git+https://github.com/wilyhq/wily-typescript.git",
+    "zod": "4.6.7"
+  }
+}

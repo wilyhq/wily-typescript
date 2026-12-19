@@ -1,6 +1,9 @@
 # Architecture
 
-Three independent contexts (`app`, `proxies`, `profiles`) and the `common` shared kernel.
+Four independent contexts (`app`, `proxies`, `profiles`, `remote-browsers`) and the `common`
+shared kernel. `remote-browsers` talks to the wily server, not the app: its composition root is
+`remote-browsers-client.ts` (`RemoteBrowsers`, a workspace key and `common/infrastructure/server.ts`),
+separate from `client.ts` (`Wily`, the app's door).
 
 - `domain.ts`: Zod DTOs, response schemas and model behaviour; no IO imports.
 - `application.ts`: public operations, validation, orchestration. Depends on ports, not IO.

@@ -54,6 +54,7 @@
     "oxlint-tsgolint": "7.0.2009",
     "playwright": "^1.57.0",
     "publint": "0.3.25",
+    "puppeteer-core": "26.3.0",
     "tsdown": "0.23.8",
     "typescript": "6.0.3",
     "typescript-native": "npm:typescript@7.0.2",

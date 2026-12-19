@@ -1,7 +1,10 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["typescript", "unicorn", "oxc", "vitest", "import"],
-  "categories": { "correctness": "error", "suspicious": "error" },
+  "categories": {
+    "correctness": "error",
+    "suspicious": "error"
+  },
   "rules": {
     "typescript/no-explicit-any": "error",
     "typescript/no-floating-promises": "error",
@@ -14,7 +17,7 @@
     "eqeqeq": "error",
     "complexity": ["error", 15]
   },
-  "ignorePatterns": ["dist", "coverage", "node_modules"],
+  "ignorePatterns": ["dist", "coverage", "node_modules", "docs/examples/agent"],
   "overrides": [
     {
       "files": ["tests/**/*.ts"],

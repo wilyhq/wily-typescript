@@ -17,5 +17,6 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts", "docs/examples/**/*.ts", "*.config.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "docs/examples/**/*.ts", "*.config.ts"],
+  "exclude": ["docs/examples/agent"]
 }

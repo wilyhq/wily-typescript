@@ -16,12 +16,12 @@ module.exports = {
       from: { path: '/application\\.ts$' },
       to: { path: 'infrastructure|node_modules/(undici|ps-list)|^node:' },
     },
-    ...['app', 'proxies', 'profiles'].map((context) => ({
+    ...['app', 'proxies', 'profiles', 'remote-browsers'].map((context) => ({
       name: `${context}-independence`,
       severity: 'error',
       from: { path: `^src/${context}/` },
       to: {
-        path: `^src/(${['app', 'proxies', 'profiles'].filter((c) => c !== context).join('|')})/`,
+        path: `^src/(${['app', 'proxies', 'profiles', 'remote-browsers'].filter((c) => c !== context).join('|')})/`,
       },
     })),
   ],

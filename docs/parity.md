@@ -1,7 +1,7 @@
 # Python parity
 
 Reference: [wilyhq/wily-python](https://github.com/wilyhq/wily-python), commit
-`398ba5a` (reviewed 2026-12-02). This SDK follows its local app API, not the cloud API.
+`398ba5a` (reviewed 2026-12-02). This SDK follows its local app API; `RemoteBrowsers` follows the server's browsers API.
 
 | Python                                                                   | TypeScript                                                       |
 | ------------------------------------------------------------------------ | ---------------------------------------------------------------- |
@@ -24,8 +24,17 @@ Reference: [wilyhq/wily-python](https://github.com/wilyhq/wily-python), commit
 | Proxy.url(with_credentials=False)                                        | Proxy.url({ withCredentials: false })                            |
 | DevTools.http_url/ws_url                                                 | DevTools.httpUrl/wsUrl                                           |
 | Proxy.password/ProfileProxy.upstream hidden from repr                    | non-enumerable properties, omitted from JSON/inspection          |
+| RemoteBrowsers(api_key=…); context manager closes the HTTP client        | new RemoteBrowsers({ apiKey }); await using                      |
+| remote.create/get/extend/reconnect/pages/usage/close_all                 | create/get/extend/reconnect/pages/usage/closeAll                 |
+| with remote.session(**fields) as browser                                 | await remote.session(request, async (browser) => …)              |
+| remote.list(status) / remote.navigations(id): iterators                  | async iterators (for await)                                      |
+| close(id, wait=True); create(wait=False)                                 | close(id, { wait: true }); create(request, { wait: false })      |
+| RemoteBrowser.connect_url/live_url hidden from repr                      | non-enumerable getters                                           |
+| LimitError; WilyError.reason/details                                     | same                                                             |
 
-All seven Python examples have TypeScript counterparts. Attach process metadata is best-effort
+All seven Python app examples and all eight `remote_*` examples have TypeScript counterparts;
+`remote-puppeteer.ts` is TypeScript-only, and the agent example uses Stagehand v3 here and
+browser-use in Python. Attach process metadata is best-effort
 with ps-list; supported switch forms are covered by tests. Linux/Windows transport behaviour
 is checked by CI; no claim is made that every Wily app release exists on every OS.
 

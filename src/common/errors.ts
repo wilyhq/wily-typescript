@@ -1,13 +1,23 @@
+/** What the wily server adds to an error; the desktop app sends neither. */
+export interface ServerErrorOptions extends ErrorOptions {
+  /** The server's own code, finer than the class: `browser_capacity`, `profile_in_use`, … */
+  reason?: string | undefined;
+  details?: Record<string, unknown> | undefined;
+}
 export class WilyError extends Error {
   readonly code: string = 'failure';
   readonly exitCode: number = 1;
+  readonly reason: string | undefined;
+  readonly details: Record<string, unknown>;
   constructor(
     message: string,
     readonly status?: number,
-    options?: ErrorOptions,
+    options?: ServerErrorOptions,
   ) {
     super(message, options);
     this.name = new.target.name;
+    this.reason = options?.reason;
+    this.details = options?.details ?? {};
   }
 }
 export class UsageError extends WilyError {
@@ -46,6 +56,12 @@ export class LeaseRequiredError extends WilyError {
   override readonly code = 'lease_required';
   override readonly exitCode = 10;
 }
+/** A workspace limit of the wily server (HTTP 429): `details` has `kind`, `used`, `limit`, `hint`. */
+export class LimitError extends WilyError {
+  override readonly code = 'limit';
+  // Only the server raises it, never the app or the CLI: it takes no exit code of their table.
+  override readonly exitCode = 1;
+}
 
 const errors: Record<string, typeof WilyError> = {
   usage: UsageError,
@@ -57,7 +73,13 @@ const errors: Record<string, typeof WilyError> = {
   unsupported: UnsupportedError,
   unavailable: UnavailableError,
   lease_required: LeaseRequiredError,
+  limit: LimitError,
 };
-export function errorFor(code: string, message: string, status: number): WilyError {
-  return new (errors[code] ?? WilyError)(message, status);
+export function errorFor(
+  code: string,
+  message: string,
+  status?: number,
+  options?: ServerErrorOptions,
+): WilyError {
+  return new (errors[code] ?? WilyError)(message, status, options);
 }

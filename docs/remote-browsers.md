@@ -41,9 +41,13 @@ await remote.session({ timeout_s: 300 }, async (browser) => {
 
 The request (`browserRequestSchema`, checked before sending) has `timeout_s` (default 300, at
 least 60, ceiling 1800 unless changed), `viewport` (`{width, height}`, 1…7680 px, default
-1920×1080), `metadata` (up to 4 KB of JSON), `profile_id` and `persist_profile`. A proxy is not
-offered yet: remote browsers go out from the server's own address. A clean browser presents a
-Linux desktop; wear a profile for another OS.
+1920×1080), `metadata` (up to 4 KB of JSON), `profile_id`, `persist_profile`, and a proxy:
+`proxy_url` (your own, `socks5://user:pass@host:port`, `http://…` or `https://…`, not saved) or
+`proxy_id` (one saved in the workspace). The proxy is set on the browser on the server: its login
+never reaches the browser, and WebRTC's UDP goes through a SOCKS5 proxy (blocked over HTTP), so a
+page never sees the server's address. Without one, the browser goes out from the server's own
+data-centre address, which many sites answer with a captcha. A clean browser presents a Linux
+desktop; wear a profile for another OS.
 
 ## The life of a browser
 
@@ -63,8 +67,10 @@ screen, fonts, user agent) and newest cookies. With `persist_profile: true` its 
 the profile's newest state at a regular end; the next browser — remote or in the desktop app —
 starts signed in. Wait for the end before reusing the profile:
 `await remote.close(id, { wait: true })`. A profile in use elsewhere is a `ConflictError` with
-`reason === 'profile_in_use'`; a local one or one with a proxy — `UsageError`,
-`reason === 'browser_profile_unsupported'`.
+`reason === 'profile_in_use'`; a local one — `UsageError`,
+`reason === 'browser_profile_unsupported'`. A profile with its own proxy goes out through it
+(another proxy with it is the same `UsageError`); its time zone, language and position follow the
+exit of the proxy the browser uses.
 
 ## Live view
 

@@ -42,6 +42,18 @@ export const browserRequestSchema = z
     profile_id: z.string().min(1).optional(),
     /** With `profile_id`: at a regular end the cookies become the profile's newest state. */
     persist_profile: z.boolean().optional(),
+    /**
+     * Your own proxy, not saved anywhere: `socks5://user:pass@host:port`, `http://…` or `https://…`.
+     * The login reaches the server's forwarder only, never the browser; WebRTC's UDP goes through a
+     * SOCKS5 proxy and is blocked over HTTP. With `profile_id`, its geo follows this proxy's exit.
+     */
+    proxy_url: z.string().min(1).optional(),
+    /** A proxy saved in the workspace, instead of `proxy_url`. */
+    proxy_id: z.string().min(1).optional(),
+  })
+  .refine((r) => !(r.proxy_url && r.proxy_id), {
+    message: 'one proxy: proxy_id or proxy_url, not both',
+    path: ['proxy_url'],
   })
   .refine((r) => !r.persist_profile || r.profile_id, {
     message: 'persist_profile needs profile_id: a clean browser has no profile to save into',
@@ -89,6 +101,8 @@ const browserDataSchema = z.object({
   browser_ms: z.int().default(0),
   profile_id: z.string().nullish(),
   persist_profile: z.boolean().default(false),
+  proxy_id: z.string().nullish(),
+  proxy: z.string().nullish(),
   connect_url: z.string().optional(),
   live_url: z.string().nullish(),
 });
@@ -114,6 +128,10 @@ export class RemoteBrowser {
   readonly browser_ms: number;
   readonly profile_id: string | null;
   readonly persist_profile: boolean;
+  /** The saved proxy it goes out through. */
+  readonly proxy_id: string | null;
+  /** The proxy it goes out through, as `scheme://host:port` — the server never returns the login. */
+  readonly proxy: string | null;
   declare readonly connection: Connection | null;
   readonly #data: BrowserData;
   constructor(d: BrowserData, connection: Connection | null = null) {
@@ -133,6 +151,8 @@ export class RemoteBrowser {
     this.browser_ms = d.browser_ms;
     this.profile_id = d.profile_id ?? null;
     this.persist_profile = d.persist_profile;
+    this.proxy_id = d.proxy_id ?? null;
+    this.proxy = d.proxy ?? null;
     const found = d.connect_url
       ? new Connection({ connect_url: d.connect_url, live_url: d.live_url })
       : connection;

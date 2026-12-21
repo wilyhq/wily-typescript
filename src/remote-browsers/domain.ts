@@ -50,6 +50,16 @@ export const browserRequestSchema = z
     proxy_url: z.string().min(1).optional(),
     /** A proxy saved in the workspace, instead of `proxy_url`. */
     proxy_id: z.string().min(1).optional(),
+    /**
+     * Without `profile_id`: the one-time persona's OS — a fresh fingerprint every time, its time zone,
+     * language and position from the address sites see, nothing saved. Default `windows11`; `none` —
+     * the bare core (a Linux server).
+     */
+    os: z.enum(['windows11', 'windows10', 'macos', 'linux', 'none']).optional(),
+  })
+  .refine((r) => !(r.os && r.profile_id), {
+    message: "os is for a browser without profile_id: the profile's own OS is worn",
+    path: ['os'],
   })
   .refine((r) => !(r.proxy_url && r.proxy_id), {
     message: 'one proxy: proxy_id or proxy_url, not both',
@@ -103,6 +113,8 @@ const browserDataSchema = z.object({
   persist_profile: z.boolean().default(false),
   proxy_id: z.string().nullish(),
   proxy: z.string().nullish(),
+  persona: z.string().default('none'),
+  os: z.string().nullish(),
   connect_url: z.string().optional(),
   live_url: z.string().nullish(),
 });
@@ -132,6 +144,10 @@ export class RemoteBrowser {
   readonly proxy_id: string | null;
   /** The proxy it goes out through, as `scheme://host:port` — the server never returns the login. */
   readonly proxy: string | null;
+  /** What it wears: `profile`, a `one_time` persona (fresh fingerprint, nothing saved), or `none`. */
+  readonly persona: string;
+  /** The OS its fingerprint claims; null — the bare core (Linux). */
+  readonly os: string | null;
   declare readonly connection: Connection | null;
   readonly #data: BrowserData;
   constructor(d: BrowserData, connection: Connection | null = null) {
@@ -153,6 +169,8 @@ export class RemoteBrowser {
     this.persist_profile = d.persist_profile;
     this.proxy_id = d.proxy_id ?? null;
     this.proxy = d.proxy ?? null;
+    this.persona = d.persona;
+    this.os = d.os ?? null;
     const found = d.connect_url
       ? new Connection({ connect_url: d.connect_url, live_url: d.live_url })
       : connection;

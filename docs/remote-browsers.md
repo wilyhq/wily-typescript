@@ -46,8 +46,13 @@ least 60, ceiling 1800 unless changed), `viewport` (`{width, height}`, 1…7680 
 `proxy_id` (one saved in the workspace). The proxy is set on the browser on the server: its login
 never reaches the browser, and WebRTC's UDP goes through a SOCKS5 proxy (blocked over HTTP), so a
 page never sees the server's address. Without one, the browser goes out from the server's own
-data-centre address, which many sites answer with a captcha. A clean browser presents a Linux
-desktop; wear a profile for another OS.
+data-centre address, which many sites answer with a captcha.
+
+Without `profile_id` every browser wears a one-time persona: `os` (`windows11` by default,
+`windows10`, `macos`, `linux`) gets a fresh fingerprint each time — screen, GPU, fonts, user agent —
+and its time zone, language and position follow the address sites see; nothing is saved.
+`browser.persona` says what it wears (`one_time`, `profile`, `none`). `os: 'none'` is the bare core,
+a Linux server. Keep state between runs only when you need it: a cloud profile, below.
 
 ## The life of a browser
 

@@ -137,6 +137,7 @@ describe('RemoteBrowsers against a fake wily server over real HTTP', () => {
       { metadata: { blob: 'x'.repeat(5000) } },
       { persist_profile: true },
       { proxy_id: 'p', proxy_url: 'socks5://proxy.example.com:1080' },
+      { os: 'macos', profile_id: 'p' },
     ])
       expect(browserRequestSchema.safeParse(bad).success).toBe(false);
     await expect(remote.create({ timeout_s: 10 })).rejects.toThrow(/60/);
